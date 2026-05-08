@@ -1,9 +1,9 @@
 # Zfish Motor Controller with Trigger
 
-This project provides a hardware and software solution to control a DC motor for zebrafish experiments. The motor is triggered via a 5V TTL pulse (e.g., from a BNC connection) and runs for exactly 6 seconds at a variable speed controlled by a potentiometer.
+This project provides a hardware and software solution to control a DC motor for zebrafish experiments. The motor is triggered via a 5V TTL pulse (e.g., from a BNC connection) and runs for exactly 6 seconds at a variable speed controlled by a potentiometer. A **BOOT button** (press and hold) lets you run the motor freely while you adjust speed with the potentiometer for tuning. The **on-board NeoPixel** shows trigger status: **blue** while waiting for a trigger (line low) and **green** when a trigger is present (line high).
 
 ## Bill of Materials (BoM)
-- **Control Board:** Adafruit Feather
+- **Control Board:** Adafruit Feather ESP32-S3
 - **Motor Driver:** Adafruit DC Motor + Stepper FeatherWing (PID 2927)
 - **Motor:** 7.2V DC motor
 - **Power Supply:** 7.5V DC power supply
@@ -31,14 +31,20 @@ This project provides a hardware and software solution to control a DC motor for
    - Connect the potentiometer to provide an analog voltage to pin **A1** (`POT_PIN`) on the Feather. 
    - Connect the other two legs of the potentiometer to 3.3V and GND on the Feather.
 
+5. **BOOT Button and On-Board LED (NeoPixel):**
+   - **BOOT** is `GPIO0` on the Feather. The firmware uses the built-in BOOT switch—no extra wiring.
+   - **NeoPixel power** is driven by `GPIO21` (`NEOPIXEL_POWER`); the firmware turns it on in software.
+   - **NeoPixel data** is `GPIO33`. These match the ESP32-S3 Feather layout; the LED is included on the board.
+
 ## Software Behaviour
 
 - The Feather constantly reads the potentiometer on pin `A1` to map the motor speed (from 0 to 255).
-- When a HIGH trigger is detected on pin `D9`, the motor starts running at the configured speed.
-- The motor runs for exactly **6 seconds**, then stops.
-- While the motor is running, any additional triggers are ignored until the 6-second run is complete.
+- **Trigger run:** On a **rising edge** (LOW → HIGH) on pin `D9`, the motor runs at the current pot speed for exactly **6 seconds**, then stops. Additional edges during that run do not start a second timed run.
+- **BOOT tuning:** Press and **hold** the BOOT button at any time to run the motor continuously. While holding, turn the potentiometer to set the desired speed. Release BOOT to stop. Use this to tune speed without sending a TTL trigger.
+- **Status LED (NeoPixel):** **Yellow** = trigger line low (waiting for trigger). **Green** = trigger line high (trigger active / received). The color reflects the `D9` input state, not whether the motor is spinning.
 
 ## Dependencies
 
-You need to install the following library in the Arduino IDE (via the Library Manager) before compiling the code:
+You need to install the following libraries in the Arduino IDE (via the Library Manager) before compiling the code:
 - **Adafruit Motor Shield V2 Library**
+- **Adafruit NeoPixel**
